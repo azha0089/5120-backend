@@ -12,7 +12,7 @@ server:
 google:
   places:
     api:
-      key: AIzaSyC3uLHsQzJ5pdWqfWZXqqgB-27UjziU_3k  
+      # key: AIzaSyC3uLHsQzJ5pdWqfWZXqqgB-27UjziU_3k
       base-url: https://places.googleapis.com/v1
 
 # 日志配置
