@@ -21,7 +21,7 @@
         <div class="header-info">
           <div class="status-container">
             <h1 class="facility-name">{{ facility.name }}</h1>
-            <span class="status-badge" :class="facility.isOpen ? 'open' : 'closed'">
+            <span class="status-badge" :class="isOpenNow ? 'open' : 'closed'">
               {{ facility.isOpen ? 'Open Now' : 'Closed' }}
             </span>
           </div>
@@ -34,7 +34,7 @@
           </div>
           
           <div class="distance">
-            <p>📍 {{ facility.distance.toFixed(1) }} km from your location</p>
+            <p>📍 {{ facility.distance?.toFixed(1) }} km from your location</p>
           </div>
           
           <div class="address">
@@ -129,7 +129,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import facilityService from '@/services/facilityService'
 
@@ -147,6 +147,37 @@ const routingControl = ref(null)
 const userLocation = ref({ lat: -37.8136, lng: 144.9631 })
 const userLocationFound = ref(false)
 
+const isOpenNow = computed => {
+  if(!facility.value?.regularOpeningHours) return false;
+
+  if(facility.value?.regularOpeningHours.OpenNow != undefined)
+  return facility.value?.regularOpeningHours.OpenNow;
+
+    const now = new Date()
+  const currentDay = now.getDay() // 0=周日, 1=周一, ..., 6=周六
+  const currentHour = now.getHours()
+  const currentMinute = now.getMinutes()
+
+  // 查找今天的营业时间
+  const todayHours = facility.value.regularOpeningHours.periods.find(
+    period => period.open?.day === currentDay
+  )
+
+  if (!todayHours || !todayHours.open || !todayHours.close) {
+    return false // 未找到营业时间，默认关闭
+  }
+
+  // 转换为分钟数进行比较
+  const openTime = todayHours.open.hour * 60 + todayHours.open.minute
+  const closeTime = todayHours.close.hour * 60 + todayHours.close.minute
+  const currentTime = currentHour * 60 + currentMinute
+
+  if (openTime < closeTime) {
+    return currentTime >= openTime && currentTime <= closeTime
+  } else {
+    return currentTime >= openTime || currentTime <= closeTime
+  }
+}
 // 加载设施详情
 const loadFacilityDetail = async () => {
   const { id } = route.params
